@@ -4,6 +4,25 @@
 
 Using the mongo backend requires MongoDB >4. Simply provide the database URL in the config and set the backend to `mongo`.
 
+### Index file hash lookups
+
+Check the field used by `createDataReadStream` in the deployed `MongoBackend`.
+Older builds query `md5` and the current source queries `metadata.md5`.
+Choose the field from the deployed code because both can occur in the same database.
+
+From the repository root, open `mongosh` on the intended Darkroom database.
+Check `db.getName()` and `db.getCollection('fs.files').getIndexes()` first.
+Set the field for that deployment and run the script once per database.
+
+```js
+process.env.DARKROOM_HASH_FIELD = 'md5' // use 'metadata.md5' for the current source
+load('support/upgrade-scripts/create-file-hash-index.js')
+```
+
+This creates one non-unique index and leaves GridFS files unchanged. Repeating
+the operation with the same field is safe. Check a representative hash lookup
+with `explain('executionStats')` and confirm that it uses the selected index.
+
 ## S3
 
 You can use any S3-compatible backend - only S3 and R2 have been tested. The backend needs to support metadata - but otherwise any should work!
